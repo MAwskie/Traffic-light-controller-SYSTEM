@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traffic Light Controller – CS-DISCRET21</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, sans-serif; background: #f3f4f6; color: #172033; }
+  main { max-width: 900px; margin: 28px auto; padding: 20px; }
+  h1 { margin-bottom: 6px; }
+  .sub { color: #5b6474; margin-top: 0; }
+  .panel { background: white; border: 1px solid #d9dee8; border-radius: 14px; padding: 20px; margin: 16px 0; }
+  .stage { display: flex; gap: 28px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .signal { background: #252a33; border-radius: 22px; padding: 14px; width: 112px; display: grid; gap: 12px; }
+  .lamp { width: 80px; height: 80px; border-radius: 50%; background: #444b56; border: 3px solid #151922; margin: auto; opacity: .25; }
+  .lamp.active { opacity: 1; box-shadow: 0 0 20px currentColor; }
+  #red.active { background: #ef4444; color: #ef4444; }
+  #yellow.active { background: #facc15; color: #facc15; }
+  #green.active { background: #22c55e; color: #22c55e; }
+  .status { min-width: 220px; text-align: center; }
+  .status h2 { font-size: 2rem; margin: 5px 0; }
+  .status p { color: #5b6474; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+  button { border: 0; border-radius: 9px; padding: 11px 16px; font-weight: 700; cursor: pointer; background: #243b63; color: white; }
+  button.secondary { background: #e5e9f0; color: #172033; }
+  button:focus { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .note { color: #5b6474; font-size: .92rem; line-height: 1.5; }
+  .tests { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 10px; }
+  .test { background: #f8fafc; border: 1px solid #d9dee8; padding: 12px; border-radius: 10px; }
+  .test strong { display:block; margin-bottom: 5px; }
+  #log { min-height: 48px; background: #f8fafc; border-radius: 9px; padding: 12px; color: #334155; }
+  footer { color: #64748b; font-size: .85rem; text-align: center; margin: 20px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Traffic Light Controller</h1>
+  <p class="sub">CS-DISCRET21 · Option B – Modelling Computation · Finite-State Machine with Output</p>
+
+  <section class="panel">
+    <h2>Live Simulation</h2>
+    <div class="stage">
+      <div class="signal" role="img" aria-label="Traffic signal">
+        <div id="red" class="lamp active"></div>
+        <div id="yellow" class="lamp"></div>
+        <div id="green" class="lamp"></div>
+      </div>
+      <div class="status">
+        <p>Current state</p>
+        <h2 id="stateName">RED</h2>
+        <p id="output">Output: STOP</p>
+        <p id="inputText">Input: Initial state</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="elapsedBtn">Timer elapsed – Next state</button>
+      <button id="notElapsedBtn" class="secondary">Timer not elapsed – Stay</button>
+      <button id="resetBtn" class="secondary">Reset to RED</button>
+      <button id="autoBtn" class="secondary">Start automatic cycle</button>
+    </div>
+    <p class="note">For this simplified model, each “Timer elapsed” input advances the controller to the next state. “Timer not elapsed” keeps the current state unchanged. The automatic cycle advances every 3 seconds.</p>
+  </section>
+
+  <section class="panel">
+    <h2>State and Output Rules</h2>
+    <div class="tests">
+      <div class="test"><strong>RED</strong>Output: STOP<br>Next state after timer: GREEN</div>
+      <div class="test"><strong>GREEN</strong>Output: GO<br>Next state after timer: YELLOW</div>
+      <div class="test"><strong>YELLOW</strong>Output: CAUTION<br>Next state after timer: RED</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Five Test Scenarios</h2>
+    <div class="tests">
+      <div class="test"><strong>Test 1 – Initial state</strong>Input: System starts<br>Expected: RED / STOP</div>
+      <div class="test"><strong>Test 2 – Hold RED</strong>Input: Timer not elapsed in RED<br>Expected: Remains RED / STOP</div>
+      <div class="test"><strong>Test 3 – RED to GREEN</strong>Input: Timer elapsed in RED<br>Expected: GREEN / GO</div>
+      <div class="test"><strong>Test 4 – GREEN to YELLOW</strong>Input: Timer elapsed in GREEN<br>Expected: YELLOW / CAUTION</div>
+      <div class="test"><strong>Test 5 – YELLOW to RED</strong>Input: Timer elapsed in YELLOW<br>Expected: RED / STOP</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Simulation Activity Log</h2>
+    <div id="log" aria-live="polite">System initialized. Current state: RED. Output: STOP.</div>
+  </section>
+  <footer>Prototype for educational demonstration. Simplified traffic-light model; not for controlling real traffic equipment.</footer>
+</main>
+<script>
+  const states = ["RED", "GREEN", "YELLOW"];
+  const outputs = { RED: "STOP", GREEN: "GO", YELLOW: "CAUTION" };
+  let index = 0;
+  let autoTimer = null;
+
+  const stateName = document.getElementById("stateName");
+  const output = document.getElementById("output");
+  const inputText = document.getElementById("inputText");
+  const log = document.getElementById("log");
+  const autoBtn = document.getElementById("autoBtn");
+
+  function render(input) {
+    const state = states[index];
+    ["red", "yellow", "green"].forEach(id =>
+      document.getElementById(id).classList.toggle("active", id === state.toLowerCase())
+    );
+    stateName.textContent = state;
+    output.textContent = "Output: " + outputs[state];
+    inputText.textContent = "Input: " + input;
+    log.textContent = input + " → Current state: " + state + " → Output: " + outputs[state] + ".";
+  }
+
+  function advance() {
+    index = (index + 1) % states.length;
+    render("Timer elapsed");
+  }
+
+  function hold() {
+    render("Timer not elapsed");
+  }
+
+  function reset() {
+    stopAuto();
+    index = 0;
+    render("Reset / Initial state");
+  }
+
+  function stopAuto() {
+    if (autoTimer !== null) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    autoBtn.textContent = "Start automatic cycle";
+  }
+
+  function toggleAuto() {
+    if (autoTimer !== null) {
+      stopAuto();
+      log.textContent = "Automatic cycle paused. Current state: " + states[index] + ".";
+    } else {
+      autoBtn.textContent = "Pause automatic cycle";
+      log.textContent = "Automatic cycle started. The state advances every 3 seconds.";
+      autoTimer = setInterval(advance, 3000);
+    }
+  }
+
+  document.getElementById("elapsedBtn").addEventListener("click", advance);
+  document.getElementById("notElapsedBtn").addEventListener("click", hold);
+  document.getElementById("resetBtn").addEventListener("click", reset);
+  autoBtn.addEventListener("click", toggleAuto);
+  render("Initial state");
+</script>
+</body>
+</html>
